@@ -36,7 +36,8 @@ function summary(box, pairs) {
 }
 
 // ---------- NFL ----------
-const nfl = { meta: null, week: null, pos: "All", q: "", limit: 10, source: null, sources: [], cache: {} };
+const nfl = { meta: null, week: null, pos: "All", q: "", limit: 10, source: null, sources: [], cache: {}, allWeeks: false };
+const RECENT_WEEKS = 4; // weekly accuracy rows shown before "Show all weeks"
 
 // First week whose last game kicked off under 12 hours ago or later.
 function currentWeek(meta) {
@@ -58,7 +59,7 @@ async function showWeek(week) {
 async function renderPlayers(rows) {
   rows ??= await nfl.cache[nfl.week].catch(() => null);
   const weeks = nfl.meta.weeks;
-  $("week-title").textContent = `Week ${nfl.week}`;
+  $("week-title").textContent = `Week ${nfl.week} projections`;
   $("prev").disabled = weeks.indexOf(nfl.week) <= 0;
   $("next").disabled = weeks.indexOf(nfl.week) >= weeks.length - 1;
   tabs($("positions"), ["All", "QB", "RB", "WR", "TE"].map((p) => [p, p]), nfl.pos, (p) => {
@@ -145,13 +146,15 @@ function renderResults() {
     .filter((r) => r.mae != null)
     .sort((a, b) => b.week - a.week);
   const max = Math.max(...rows.map((r) => r.mae), 1);
-  $("weeks").replaceChildren(...rows.map((r) => {
+  // Keep the latest weeks up top so this week's projections stay near the top.
+  $("weeks-more").hidden = nfl.allWeeks || rows.length <= RECENT_WEEKS;
+  $("weeks").replaceChildren(...rows.slice(0, nfl.allWeeks ? rows.length : RECENT_WEEKS).map((r) => {
     const bar = el("span", { className: "bar" });
     bar.style.width = `${(r.mae / max) * 100}%`;
     const detail = [`bias ${signed(r.bias)}`, r.coverage80 != null && `${pct(r.coverage80)} in range`,
       r.baseline_mae != null && `model ${fixed(r.mae_vs_baseline_rows)} vs season-average guess ${fixed(r.baseline_mae)}`,
       `${r.n} players`, r.flag].filter(Boolean).join(" · ");
-    const row = el("button", { type: "button", className: "row", onclick: () => { showWeek(r.week); scrollTo({ top: 0 }); } },
+    const row = el("button", { type: "button", className: "row", onclick: () => { showWeek(r.week); $("projections").scrollIntoView(); $("projections").focus({ preventScroll: true }); } },
       el("span", { textContent: `Wk ${r.week}` }), bar, el("span", { className: "val", textContent: fixed(r.mae) }),
       el("span", { className: "sub", textContent: detail }));
     if (r.week === nfl.week) row.setAttribute("aria-current", "true");
@@ -176,6 +179,7 @@ async function startNfl() {
   $("next").onclick = () => showWeek(meta.weeks[meta.weeks.indexOf(nfl.week) + 1]);
   $("search").oninput = (e) => { nfl.q = e.target.value; renderPlayers(); };
   $("more").onclick = () => { nfl.limit += 20; renderPlayers(); };
+  $("weeks-more").onclick = () => { nfl.allWeeks = true; renderResults(); };
   await showWeek(currentWeek(meta));
 }
 
@@ -215,5 +219,5 @@ function route() {
 }
 addEventListener("hashchange", route);
 route();
-startNfl().catch((e) => { console.error(e); $("week-title").textContent = "NFL data unavailable"; });
+startNfl().catch((e) => { console.error(e); $("weeks").textContent = "NFL data unavailable."; });
 startMadness().catch((e) => { console.error(e); $("mm-note").textContent = "Results unavailable."; });

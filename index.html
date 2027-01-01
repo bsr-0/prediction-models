@@ -14,22 +14,26 @@
   </nav>
 
   <section id="view-nfl">
-    <header class="week">
+    <h1>Weekly performance</h1>
+    <div id="positions" class="tabs" role="group" aria-label="Position"></div>
+    <div id="sources" class="tabs" role="group" aria-label="Result set"></div>
+    <p id="source-note" class="note"></p>
+    <p class="note">Each week's average miss per player, in points. Tap a week to see its projections.</p>
+    <div id="weeks"><p class="note">Loading…</p></div>
+    <button id="weeks-more" class="more" hidden>Show all weeks</button>
+
+    <header id="projections" class="week" tabindex="-1">
       <button id="prev" aria-label="Previous week">&lsaquo;</button>
-      <h1 id="week-title">Loading…</h1>
+      <h2 id="week-title">Projections</h2>
       <button id="next" aria-label="Next week">&rsaquo;</button>
     </header>
     <p id="stale" class="warn" hidden></p>
-    <div id="positions" class="tabs" role="group" aria-label="Position"></div>
     <input id="search" type="search" placeholder="Player or team" aria-label="Search player or team">
     <ol id="players" class="list"></ol>
     <button id="more" class="more" hidden>Show more</button>
 
-    <h2>How the model has done</h2>
-    <div id="sources" class="tabs" role="group" aria-label="Result set"></div>
-    <p id="source-note" class="note"></p>
+    <h2>Season to date</h2>
     <dl id="summary" class="summary"></dl>
-    <div id="weeks"></div>
   </section>
 
   <section id="view-madness" hidden>

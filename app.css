@@ -11,7 +11,9 @@ button:disabled { opacity:.3; cursor:default; }
 .sports a[aria-current] { color:var(--fg); border-color:var(--accent); }
 h1 { font-size:28px; margin:0; letter-spacing:-.02em; }
 h2 { font-size:18px; margin:40px 0 12px; }
-.week { display:flex; align-items:center; justify-content:space-between; }
+.week { display:flex; align-items:center; justify-content:space-between; margin-top:40px; }
+.week h2 { margin:0; }
+.week:focus { outline:none; }
 .week button { width:44px; font-size:26px; }
 .warn { color:var(--warn); font-size:13px; text-align:center; margin:4px 0 0; }
 .note { color:var(--dim); font-size:13px; }
