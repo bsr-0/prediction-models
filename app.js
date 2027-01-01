@@ -36,7 +36,8 @@ function summary(box, pairs) {
 }
 
 // ---------- NFL ----------
-const nfl = { meta: null, week: null, pos: "All", q: "", limit: 10, source: null, sources: [], cache: {} };
+const nfl = { meta: null, week: null, pos: "All", q: "", limit: 10, source: null, sources: [], cache: {}, allWeeks: false };
+const RECENT_WEEKS = 4; // weekly accuracy rows shown before "Show all weeks"
 
 // First week whose last game kicked off under 12 hours ago or later.
 function currentWeek(meta) {
@@ -145,7 +146,9 @@ function renderResults() {
     .filter((r) => r.mae != null)
     .sort((a, b) => b.week - a.week);
   const max = Math.max(...rows.map((r) => r.mae), 1);
-  $("weeks").replaceChildren(...rows.map((r) => {
+  // Keep the latest weeks up top so this week's projections stay near the top.
+  $("weeks-more").hidden = nfl.allWeeks || rows.length <= RECENT_WEEKS;
+  $("weeks").replaceChildren(...rows.slice(0, nfl.allWeeks ? rows.length : RECENT_WEEKS).map((r) => {
     const bar = el("span", { className: "bar" });
     bar.style.width = `${(r.mae / max) * 100}%`;
     const detail = [`bias ${signed(r.bias)}`, r.coverage80 != null && `${pct(r.coverage80)} in range`,
@@ -176,6 +179,7 @@ async function startNfl() {
   $("next").onclick = () => showWeek(meta.weeks[meta.weeks.indexOf(nfl.week) + 1]);
   $("search").oninput = (e) => { nfl.q = e.target.value; renderPlayers(); };
   $("more").onclick = () => { nfl.limit += 20; renderPlayers(); };
+  $("weeks-more").onclick = () => { nfl.allWeeks = true; renderResults(); };
   await showWeek(currentWeek(meta));
 }
 
