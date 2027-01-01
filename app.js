@@ -75,10 +75,14 @@ async function renderPlayers(rows) {
     .map((r, i) => ({ ...r, rank: i + 1 }));
   const q = nfl.q.trim().toLowerCase();
   const found = q ? ranked.filter((r) => `${r.name} ${r.team}`.toLowerCase().includes(q)) : ranked;
+  // A game is scored once any player in it has an actual; anyone else in that
+  // game without one did not play, so their range would read as still pending.
+  const scored = new Set(rows.filter((r) => r.actual_points != null).map((r) => r.team));
   $("players").replaceChildren(...found.slice(0, nfl.limit).map((r) => {
-    const game = `${r.position} · ${r.team} ${r.home_away === "away" ? "@" : "vs "}${r.opponent}`;
+    const game = `${r.position} · ${r.team} ${r.home_away === "away" ? "@ " : "vs "}${r.opponent}`;
     let under = "";
     if (r.actual_points != null) under = `actual ${fixed(r.actual_points)}`;
+    else if (scored.has(r.team) || scored.has(r.opponent)) under = "didn’t play";
     else if (r.prediction_ci80_lower != null) under = `${Math.round(r.prediction_ci80_lower)}–${Math.round(r.prediction_ci80_upper)}`;
     return el("li", {},
       el("span", { className: "rank", textContent: r.rank }),
@@ -133,7 +137,7 @@ function totals(set, pos) {
 function renderResults() {
   const set = nfl.sources.find((s) => s.key === nfl.source);
   tabs($("sources"), nfl.sources.map((s) => [s.key, s.label]), nfl.source, (k) => { nfl.source = k; renderResults(); });
-  $("source-note").textContent = set.note + (nfl.sources[0].key === "walk" ? "" : " Weekly retrained results are not published yet.");
+  $("source-note").textContent = set.note;
   const t = totals(set, nfl.pos);
   summary($("summary"), [["Avg miss, pts", fixed(t.mae)], ["Bias, pts", signed(t.bias)], ["In 80% range", pct(t.coverage80)]]);
   const rows = set.weeks
@@ -165,7 +169,7 @@ async function startNfl() {
   nfl.sources = resultSets(meta, replay, walk);
   nfl.source = nfl.sources[0].key;
   if (Date.now() - Date.parse(meta.generated_at) > 8 * 86400e3) {
-    $("stale").textContent = `Data as of ${day(meta.generated_at)}. Needs a refresh.`;
+    $("stale").textContent = `Projections made ${day(meta.generated_at)}.`;
     $("stale").hidden = false;
   }
   $("prev").onclick = () => showWeek(meta.weeks[meta.weeks.indexOf(nfl.week) - 1]);
@@ -184,11 +188,12 @@ async function startMadness() {
     + "Each season is scored by a model trained on the other seasons, including later ones.";
   summary($("mm-summary"), [["Model", `${(model.accuracy * 100).toFixed(1)}%`], ["Better seed", `${(seed.accuracy * 100).toFixed(1)}%`]]);
   const years = d.per_year.filter((y) => y.year !== d.replay_year?.year).sort((a, b) => b.year - a.year);
+  const best = Math.max(...years.map((y) => y.accuracy_model));
   let shown = 8;
   const draw = () => {
     $("seasons").replaceChildren(...years.slice(0, shown).map((y) => {
       const bar = el("span", { className: "bar" });
-      bar.style.width = `${y.accuracy_model * 100}%`;
+      bar.style.width = `${(y.accuracy_model / best) * 100}%`;
       return el("div", { className: "row" },
         el("span", { textContent: y.year }), bar, el("span", { className: "val", textContent: pct(y.accuracy_model) }),
         el("span", { className: "sub", textContent: `better seed ${pct(y.accuracy_seed)} · ${y.n_games} games` }));
@@ -203,7 +208,10 @@ async function startMadness() {
 function route() {
   const sport = location.hash === "#madness" ? "madness" : "nfl";
   for (const id of ["nfl", "madness"]) $(`view-${id}`).hidden = id !== sport;
-  for (const a of document.querySelectorAll(".sports a")) a.toggleAttribute("aria-current", a.dataset.sport === sport);
+  for (const a of document.querySelectorAll(".sports a")) {
+    if (a.dataset.sport === sport) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  }
 }
 addEventListener("hashchange", route);
 route();
