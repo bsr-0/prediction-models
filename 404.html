@@ -1,0 +1,8 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Moved</title>
+<script>
+  // The old /nfl/ and /madness/ pages are now one page at the site root.
+  location.replace("/" + location.pathname.split("/")[1] + "/" + (location.pathname.includes("/madness") ? "#madness" : ""));
+</script>
+<p>This page moved. <a href="/prediction-models/">Go to Prediction Models</a>.</p>
