@@ -58,7 +58,7 @@ async function showWeek(week) {
 async function renderPlayers(rows) {
   rows ??= await nfl.cache[nfl.week].catch(() => null);
   const weeks = nfl.meta.weeks;
-  $("week-title").textContent = `Week ${nfl.week}`;
+  $("week-title").textContent = `Week ${nfl.week} projections`;
   $("prev").disabled = weeks.indexOf(nfl.week) <= 0;
   $("next").disabled = weeks.indexOf(nfl.week) >= weeks.length - 1;
   tabs($("positions"), ["All", "QB", "RB", "WR", "TE"].map((p) => [p, p]), nfl.pos, (p) => {
@@ -151,7 +151,7 @@ function renderResults() {
     const detail = [`bias ${signed(r.bias)}`, r.coverage80 != null && `${pct(r.coverage80)} in range`,
       r.baseline_mae != null && `model ${fixed(r.mae_vs_baseline_rows)} vs season-average guess ${fixed(r.baseline_mae)}`,
       `${r.n} players`, r.flag].filter(Boolean).join(" · ");
-    const row = el("button", { type: "button", className: "row", onclick: () => { showWeek(r.week); scrollTo({ top: 0 }); } },
+    const row = el("button", { type: "button", className: "row", onclick: () => { showWeek(r.week); $("projections").scrollIntoView(); $("projections").focus({ preventScroll: true }); } },
       el("span", { textContent: `Wk ${r.week}` }), bar, el("span", { className: "val", textContent: fixed(r.mae) }),
       el("span", { className: "sub", textContent: detail }));
     if (r.week === nfl.week) row.setAttribute("aria-current", "true");
@@ -215,5 +215,5 @@ function route() {
 }
 addEventListener("hashchange", route);
 route();
-startNfl().catch((e) => { console.error(e); $("week-title").textContent = "NFL data unavailable"; });
+startNfl().catch((e) => { console.error(e); $("weeks").textContent = "NFL data unavailable."; });
 startMadness().catch((e) => { console.error(e); $("mm-note").textContent = "Results unavailable."; });
