@@ -1,8 +1,8 @@
 name: Deploy site
 
-# Assembles the hub site from the two source repos and deploys it to GitHub
-# Pages via Actions. Nothing is committed back to this repo: each project's
-# site lives in its own repo (docs/ or site/) and is pulled at deploy time.
+# Assembles the site (frontend here, data from the two model repos) and deploys
+# it to GitHub Pages via Actions. Nothing is committed back to this repo: data
+# is pulled from each repo's docs/data at deploy time.
 # Mirrors scripts/build.sh, which does the same from the local sibling checkouts.
 #
 # Triggers: push to main, or a manual run from the Actions tab. Nothing runs
@@ -30,25 +30,25 @@ jobs:
       - name: Checkout hub
         uses: actions/checkout@v4
 
-      - name: Checkout nfl-player-projections docs
+      - name: Checkout nfl-player-projections data
         uses: actions/checkout@v4
         with:
           repository: bsr-0/nfl-player-projections
-          sparse-checkout: docs
+          sparse-checkout: docs/data
           sparse-checkout-cone-mode: false
           path: _src/nfl
 
-      - name: Checkout march-madness-forecaster docs
+      - name: Checkout march-madness-forecaster data
         uses: actions/checkout@v4
         with:
           repository: bsr-0/march-madness-forecaster
-          sparse-checkout: docs
+          sparse-checkout: docs/data
           sparse-checkout-cone-mode: false
           path: _src/madness
 
       - name: Assemble site
         run: |
-          scripts/build.sh _src/nfl/docs _src/madness/docs
+          scripts/build.sh _src/nfl/docs/data _src/madness/docs/data
           echo "Site size:"; du -sh _site
           echo "Files over 5MB:"; find _site -type f -size +5M -exec ls -lh {} \; || true
 
